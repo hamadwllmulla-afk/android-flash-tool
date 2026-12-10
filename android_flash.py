@@ -737,7 +737,8 @@ def usb_modes() -> list[tuple[int, int, str]]:
         try:
             out = run(["powershell", "-NoProfile", "-NonInteractive",
                        "-ExecutionPolicy", "Bypass", "-Command", script],
-                      capture_output=True, text=True, errors="replace").stdout
+                      capture_output=True, text=True, encoding="utf-8",
+                      errors="replace").stdout
         except OSError:
             return entries
         for line in out.splitlines():
