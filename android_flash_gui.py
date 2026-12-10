@@ -95,7 +95,7 @@ class FlashWindow:
         tk.Label(head, text="Android Flash", font=("TkDefaultFont", 17, "bold")).pack(anchor="w")
         tk.Label(
             head,
-            text="Flash Samsung firmware through Download mode, or fastboot images on other phones.",
+            text="Any Samsung Galaxy through Download mode, any other Android brand through fastboot.",
             anchor="w",
         ).pack(fill="x")
 

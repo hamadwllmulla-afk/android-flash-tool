@@ -1,23 +1,29 @@
 # Android Flash Tool
 
+## About
+
 A model-independent Android flashing and rescue toolkit for macOS and Linux,
 with a GUI and a CLI.
 
-It handles the two boot modes phones actually expose:
+It works with **every Samsung Galaxy phone** — whatever the chip inside it —
+and with **any other Android brand** that uses fastboot. Nothing is tied to one
+model, one chip, or one brand.
+
+It handles the boot modes phones actually expose:
 
 - **Samsung Download mode** (Odin) through Heimdall. The partition map comes
   from the `.pit` file in the firmware or from the phone itself, so no model is
   hard-coded.
 - **Fastboot**, used by most other Android brands.
 
-It also detects and labels **Qualcomm EDL** and **MediaTek BROM/Preloader**
-ports, and includes a **D2 rescue watcher** for Samsung phones stuck on the
-cyan `[Reboot Device - D2]` screen.
+It also detects and labels chip-level service ports (Qualcomm EDL, MediaTek
+BROM/Preloader, and the like), and includes a **D2 rescue watcher** for Samsung
+Galaxy phones stuck on the cyan `[Reboot Device - D2]` screen.
 
 ## Features
 
-- Works on any Samsung Galaxy model — the PIT drives every image-to-partition
-  decision.
+- Works on any Samsung Galaxy model, on any chipset — the PIT drives every
+  image-to-partition decision.
 - Flashes full firmware folders (BL / AP / CP / CSC / HOME_CSC).
 - Flashes single images (`boot`, `recovery`, `init_boot`, `vbmeta`, ...) from
   `.img`, `.lz4`, or Magisk/TWRP `.tar` files.
@@ -25,7 +31,8 @@ cyan `[Reboot Device - D2]` screen.
 - Read-only plan before any write.
 - Mandatory confirmation, with an optional phone-PIT compatibility check.
 - Decompresses Samsung's `.lz4` images automatically.
-- Detects the connected mode by USB ID (Download, fastboot, EDL, MTK, ADB).
+- Detects the connected mode by USB ID (Download, fastboot, ADB, and chip-level
+  service ports).
 - D2 rescue watcher that reports the instant a usable USB port appears.
 - No Python packages beyond the standard library.
 
@@ -56,7 +63,7 @@ python3 android_flash.py detect
 
 ### macOS app bundles
 
-The [v0.1.0 release](https://github.com/hamadwllmulla-afk/android-flash-tool/releases/tag/v0.1.0)
+The [latest release](https://github.com/hamadwllmulla-afk/android-flash-tool/releases/latest)
 includes `Android-Flash-macOS.zip` with two double-clickable apps:
 
 - **Android Flash** — the flashing window
@@ -149,9 +156,10 @@ and asks you to type `FLASH`; `--force` skips that prompt.
   Download mode.**
 - **Most other brands:** power off, hold **Volume Down + Power** (some use
   **Volume Up + Power**) to reach fastboot/bootloader.
-- **Qualcomm EDL** (`05c6:9008`) and **MediaTek Preloader/BROM**
-  (`0e8d:2000` / `0e8d:0003`) are detected and labelled, but flashing those
-  needs a chip-specific loader, which this tool does not ship.
+- **Chip-level service ports** (Qualcomm EDL `05c6:9008`, MediaTek
+  Preloader/BROM `0e8d:2000` / `0e8d:0003`) are detected and labelled, but
+  flashing those needs a loader specific to the phone's chip and, usually, a
+  repair shop. This tool does not ship one.
 
 `detect` shows the USB IDs and names, so you can confirm the mode before doing
 anything else.
@@ -177,8 +185,9 @@ What can actually help:
 2. **Try stock recovery.** Force it off, then hold **Volume Up + Power**.
    *Wipe data/factory reset* removes the lock screen, then Download mode can
    open. This erases the phone.
-3. **If neither works**, the phone needs a **chip-level MediaTek BROM flash**
-   through its test point, or Samsung service. A repair shop using
+3. **If neither works**, the phone needs a **chip-level service flash** through
+   its test point — whichever chip the Galaxy model uses (Qualcomm EDL,
+   MediaTek BROM, Exynos EUB) — or Samsung service. A repair shop with
    Chimera/UnlockTool or a Samsung center can restore it. No host-side software
    can do it while USB is off.
 

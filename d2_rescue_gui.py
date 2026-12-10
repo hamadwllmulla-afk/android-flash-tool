@@ -38,6 +38,7 @@ from android_flash import (  # noqa: E402
 )
 
 SAMSUNG_DOWNLOAD = (0x04E8, 0x685D)
+QUALCOMM_EDL = (0x05C6, 0x9008)
 MTK_PORTS = {(0x0E8D, 0x2000), (0x0E8D, 0x0003)}
 
 
@@ -97,7 +98,7 @@ class D2RescueWindow:
             ("2. Force reboot", "Hold Volume Down + Power for 10–15 seconds, release, wait 30 s."),
             ("3. Recovery", "Hold Volume Up + Power. If it opens, wipe data/factory reset."),
             ("4. Download mode", "Power off, hold Volume Up + Volume Down, plug USB, press Volume Up."),
-            ("5. BROM / Preloader", "Both volume keys + USB. Samsung often needs a test point."),
+            ("5. Chip-level port", "Both volume keys + USB. Samsung often needs a test point."),
         ]
         for title, detail in rows:
             row = tk.Frame(steps)
@@ -143,8 +144,8 @@ class D2RescueWindow:
         scroll.config(command=self.log.yview)
 
         tk.Label(self.root, fg="#666", anchor="w", padx=16,
-                 text="If no port ever appears: recovery wipe, then a repair shop with MTK "
-                      "BROM/test-point tools, or Samsung service.").pack(fill="x", pady=(0, 8))
+                 text="If no port ever appears: recovery wipe, then a repair shop with "
+                      "chip-level BROM/EDL/test-point tools, or Samsung service.").pack(fill="x", pady=(0, 8))
 
     # ------------------------------------------------------------ control ----
     def start(self):
@@ -251,6 +252,11 @@ class D2RescueWindow:
                              "A shop can restore the boot chain at chip level. Keep it connected.",
                              "#1d6fd8")
             self._log("BROM/Preloader is live. Chip-level rescue is possible now.")
+        elif (vid, pid) == QUALCOMM_EDL:
+            self._set_status("Qualcomm EDL (9008) detected.",
+                             "A shop with a firehose loader can restore it. Keep it connected.",
+                             "#1d6fd8")
+            self._log("EDL is live. A firehose-based chip-level rescue is possible now.")
 
     def _fastboot(self, serial: str):
         stamp = datetime.now().strftime("%H:%M:%S")

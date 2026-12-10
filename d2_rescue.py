@@ -9,7 +9,8 @@ moment one does.
     python3 d2_rescue.py --seconds 900 # watch for 15 minutes
 
 Run it, then try the button sequences it prints. If nothing ever appears, the
-phone needs a chip-level MediaTek BROM flash (repair shop) or Samsung service.
+phone needs a chip-level service flash (Qualcomm EDL, MediaTek BROM, or Exynos
+EUB depending on the model) at a repair shop, or Samsung service.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ from android_flash import (  # noqa: E402
 )
 
 SAMSUNG_DOWNLOAD = (0x04E8, 0x685D)
+QUALCOMM_EDL = (0x05C6, 0x9008)
 MTK_PORTS = {(0x0E8D, 0x2000), (0x0E8D, 0x0003)}
 
 
@@ -52,7 +54,7 @@ def intro() -> None:
     print("  3. Recovery         Hold Volume Up + Power (USB connected helps).")
     print("  4. Download mode    Power off, hold Volume Up + Volume Down,")
     print("                      plug USB, then press Volume Up.")
-    print("  5. BROM/Preloader   Power off, hold Volume Up + Volume Down,")
+    print("  5. Chip-level       BROM / EDL / EUB: hold Volume Up + Volume Down,")
     print("                      plug USB (Samsung often needs a test point).\n")
     print("The watcher only reads USB IDs. It never writes to the phone.\n")
 
@@ -75,7 +77,7 @@ def main() -> int:
     seen: dict[tuple[int, int], str] = {}
     s_heimdall = s_fastboot = s_adb = -5.0
     found_download = False
-    found_mtk = False
+    found_chip = False
     start = time.time()
     last_report = 0.0
 
@@ -98,9 +100,13 @@ def main() -> int:
                     print("           Flash with:")
                     print("             python3 android_flash.py flash <firmware-folder> --yes --check-device")
                 elif (vid, pid) in MTK_PORTS:
-                    found_mtk = True
+                    found_chip = True
                     print("           MediaTek BROM/Preloader is LIVE.")
                     print("           Keep it connected: a chip-level rescue can now reach it.")
+                elif (vid, pid) == QUALCOMM_EDL:
+                    found_chip = True
+                    print("           Qualcomm EDL (9008) is LIVE.")
+                    print("           Keep it connected: a firehose-based rescue can now reach it.")
                 print()
 
             if heimdall and now - s_heimdall >= 5:
@@ -143,15 +149,15 @@ def main() -> int:
     if found_download:
         print("A Samsung Download port appeared. Flash the matching firmware now.")
         return 0
-    if found_mtk:
-        print("A MediaTek BROM/Preloader port appeared.")
-        print("A repair shop with Chimera/UnlockTool or mtkclient can restore the boot")
-        print("chain at chip level. Do not disconnect the phone while that work is done.")
+    if found_chip:
+        print("A chip-level port appeared (Qualcomm EDL or MediaTek BROM/Preloader).")
+        print("A repair shop with a firehose loader, Chimera/UnlockTool, or mtkclient")
+        print("can restore the boot chain. Do not disconnect the phone during that work.")
         return 0
     print("No usable USB port appeared.")
     print("That confirms the D2 lock: the phone is not exposing USB, so no Mac")
     print("software can flash it. Next step is stock recovery (wipe data), then a")
-    print("repair shop for a MediaTek BROM/test-point flash, or Samsung service.")
+    print("repair shop for a chip-level BROM/EDL/test-point flash, or Samsung service.")
     return 1
 
 
