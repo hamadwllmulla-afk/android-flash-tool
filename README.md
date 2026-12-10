@@ -2,8 +2,8 @@
 
 ## About
 
-A model-independent Android flashing and rescue toolkit for macOS and Linux,
-with a GUI and a CLI.
+A model-independent Android flashing and rescue toolkit for **Windows**, with
+macOS and Linux support, and both a GUI and a CLI.
 
 It works with **every Samsung Galaxy phone** — whatever the chip inside it —
 and with **any other Android brand** that uses fastboot. Nothing is tied to one
@@ -30,7 +30,8 @@ Galaxy phones stuck on the cyan `[Reboot Device - D2]` screen.
 - Fastboot backend for non-Samsung phones.
 - Read-only plan before any write.
 - Mandatory confirmation, with an optional phone-PIT compatibility check.
-- Decompresses Samsung's `.lz4` images automatically.
+- Decompresses Samsung's `.lz4` images automatically, built in — no `lz4.exe`
+  install needed.
 - Detects the connected mode by USB ID (Download, fastboot, ADB, and chip-level
   service ports).
 - D2 rescue watcher that reports the instant a usable USB port appears.
@@ -38,51 +39,66 @@ Galaxy phones stuck on the cyan `[Reboot Device - D2]` screen.
 
 ## Requirements
 
-- Python 3.9+ with tkinter (the python.org installer includes it).
-- **Samsung:** [Heimdall](https://github.com/Benjamin-Dobell/Heimdall). If
-  [OdinMac](https://github.com/h4rithd/OdinMac/releases) is installed, its
-  bundled binary is found automatically at
-  `/Applications/OdinMac.app/Contents/Resources/heimdall`.
-- **Other brands:** Android platform-tools for `fastboot` (and optional `adb`):
-  `brew install android-platform-tools`.
-- **`lz4`** for compressed Samsung images: `brew install lz4`.
+- **Windows 10 or 11.** Everything else is installed by `setup.bat`.
+- **Python 3.9+** from [python.org](https://www.python.org/downloads/windows/) —
+  tick **Add python.exe to PATH** during the install. The python.org installer
+  includes tkinter, which the windows need.
 - A USB **data** cable.
 
-## Quick start
+`setup.bat` downloads:
+
+- **Android platform-tools** (`fastboot`, `adb`) into `tools\platform-tools`.
+- **Heimdall** into `tools\heimdall`, for Samsung Download mode. Heimdall for
+  Windows also needs the
+  [Microsoft Visual C++ 2012 redistributable](https://www.microsoft.com/en-us/download/details.aspx?id=30679).
+
+macOS and Linux work from source with the same commands; see
+[Run from source](#run-from-source).
+
+## Quick start on Windows
+
+1. Download **`Android-Flash-Windows.zip`** from the
+   [latest release](https://github.com/hamadwllmulla-afk/android-flash-tool/releases/latest).
+2. Extract it anywhere, for example `C:\Android-Flash`.
+3. Double-click **`setup.bat`** once. It checks Python and installs
+   platform-tools and Heimdall.
+4. Double-click **`Android Flash.bat`** (the flashing window) or
+   **`D2 Rescue.bat`** (the USB watcher).
+
+No console window stays open; the windows log every command they run.
+
+If you downloaded the **exe** build from a release, skip steps 1–3 and just run
+`AndroidFlash.exe` or `D2Rescue.exe`. To build your own exe on Windows, run
+`build_exe.bat`.
+
+### Run from source
+
+On Windows (after `setup.bat`), macOS, or Linux:
 
 ```bash
-git clone https://github.com/hamadwllmulla-afk/android-flash-tool.git
-cd android-flash-tool
+# Desktop windows
+python android_flash_gui.py
+python d2_rescue_gui.py
 
-# Desktop window
-python3 android_flash_gui.py
-
-# Or the CLI
-python3 android_flash.py detect
+# CLI
+python android_flash.py detect
 ```
 
-### macOS app bundles
+On macOS and Linux, install the tools yourself:
 
-The [latest release](https://github.com/hamadwllmulla-afk/android-flash-tool/releases/latest)
-includes `Android-Flash-macOS.zip` with two double-clickable apps:
+- **Samsung:** [Heimdall](https://github.com/Benjamin-Dobell/Heimdall). If
+  [OdinMac](https://github.com/h4rithd/OdinMac/releases) is installed, its
+  bundled binary is found automatically.
+- **Other brands:** Android platform-tools for `fastboot`/`adb`
+  (`brew install android-platform-tools`).
 
-- **Android Flash** — the flashing window
-- **D2 Rescue** — the USB watcher
-
-They are unsigned, so the first launch needs **right-click → Open** (or
-System Settings → Privacy & Security → Open Anyway). Rebuild them with:
-
-```bash
-bash packaging/make_apps.sh
-```
+The built-in LZ4 decoder means `lz4` is optional everywhere.
 
 ## The two windows
 
 ### Android Flash
 
-```bash
-python3 android_flash_gui.py
-```
+Start it with **`Android Flash.bat`** (or `python android_flash_gui.py`).
 
 - **Samsung firmware** tab: pick the firmware folder, preview the plan, then
   flash. Options for factory reset, phone-PIT check, `--only`, and waiting for
@@ -96,33 +112,31 @@ Every write asks for confirmation.
 
 ### D2 Rescue
 
-```bash
-python3 d2_rescue_gui.py
-```
+Start it with **`D2 Rescue.bat`** (or `python d2_rescue_gui.py`).
 
 For a Samsung phone showing the cyan `[Reboot Device - D2]` screen. It watches
 USB while you try the button sequences and says the moment a usable port
 appears. It only reads USB IDs — it never writes to the phone.
 
-The CLI version is useful over SSH:
+The CLI version is useful in a terminal:
 
 ```bash
-python3 d2_rescue.py --seconds 900
+python d2_rescue.py --seconds 900
 ```
 
 ## CLI
 
-```bash
-python3 android_flash.py detect
-python3 android_flash.py plan  ~/Downloads/FIRMWARE
-python3 android_flash.py flash ~/Downloads/FIRMWARE --yes --check-device
+```bat
+python android_flash.py detect
+python android_flash.py plan  "C:\Users\you\Downloads\FIRMWARE"
+python android_flash.py flash "C:\Users\you\Downloads\FIRMWARE" --yes --check-device
 
-# One custom image
-python3 android_flash.py flash-image RECOVERY=twrp.img --yes
-python3 android_flash.py flash-image INIT_BOOT=magisk.tar --yes
+REM One custom image
+python android_flash.py flash-image RECOVERY=twrp.img --yes
+python android_flash.py flash-image INIT_BOOT=magisk.tar --yes
 
-# Non-Samsung phone in fastboot
-python3 android_flash.py flash-image BOOT=boot.img --backend fastboot --yes
+REM Non-Samsung phone in fastboot
+python android_flash.py flash-image BOOT=boot.img --backend fastboot --yes
 ```
 
 | Command | What it does |
@@ -228,6 +242,24 @@ Back up anything important before flashing. `CSC` instead of `HOME_CSC`, or
 - `--repartition` is off by default and needs an explicit PIT. Avoid it.
 - Fastboot on a locked bootloader will reject writes; that is the phone
   protecting itself.
+
+## Building the release files
+
+Windows (from macOS or Linux):
+
+```bash
+bash packaging/make_windows_zip.sh   # dist/Android-Flash-Windows.zip
+```
+
+Windows exe builds run on a tag through
+`.github/workflows/windows.yml`, which attaches `AndroidFlash.exe` and
+`D2Rescue.exe` to the release. You can also run `build_exe.bat` on Windows.
+
+macOS app bundles (optional, for Mac users):
+
+```bash
+bash packaging/make_apps.sh          # dist/Android Flash.app, dist/D2 Rescue.app
+```
 
 ## License
 

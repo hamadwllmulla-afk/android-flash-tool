@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Flash firmware and images on Android phones via the Volume Down + Power mode.
+"""Flash firmware and images on Android phones via their download/bootloader mode.
 
 Two backends are supported:
 
@@ -10,23 +10,23 @@ Two backends are supported:
   unlocked bootloader and a fastboot-capable boot image). Custom images can be
   flashed with `flash-image --backend fastboot`.
 
-Typical use:
+Runs on Windows, macOS, and Linux. Typical use:
 
     # 1. Check what is connected, and in which mode
-    python3 android_flash.py detect
+    python android_flash.py detect
 
     # 2. See what would be flashed, without touching the phone
-    python3 android_flash.py plan  ~/Downloads/SM-A145P_firmware
+    python android_flash.py plan  C:\\Users\\you\\Downloads\\SM-A145P_firmware
 
     # 3. Flash it
-    python3 android_flash.py flash ~/Downloads/SM-A145P_firmware --yes
+    python android_flash.py flash C:\\Users\\you\\Downloads\\SM-A145P_firmware --yes
 
     # Flash one custom image (TWRP, Magisk-patched boot, ...)
-    python3 android_flash.py flash-image RECOVERY=twrp.img --yes
-    python3 android_flash.py flash-image BOOT=magisk_patched.img --yes
+    python android_flash.py flash-image RECOVERY=twrp.img --yes
+    python android_flash.py flash-image BOOT=magisk_patched.img --yes
 
     # A non-Samsung phone in fastboot
-    python3 android_flash.py flash-image BOOT=boot.img --backend fastboot --yes
+    python android_flash.py flash-image BOOT=boot.img --backend fastboot --yes
 
 Safety rules baked in:
   * `plan` is read-only; `flash` only writes with --yes (and asks you to type
@@ -54,38 +54,86 @@ from pathlib import Path
 # Tool discovery (Heimdall, fastboot, adb, lz4)
 # --------------------------------------------------------------------------
 
-HEIMDALL_CANDIDATES = [
-    "/Applications/OdinMac.app/Contents/Resources/heimdall",
-    str(Path.home() / "Applications/OdinMac.app/Contents/Resources/heimdall"),
-    "/opt/homebrew/bin/heimdall",
-    "/usr/local/bin/heimdall",
-    str(Path.home() / ".local/bin/heimdall"),
-    "/usr/bin/heimdall",
-]
+BASE_DIR = Path(__file__).resolve().parent
+IS_WINDOWS = os.name == "nt"
 
-FASTBOOT_CANDIDATES = [
-    str(Path.home() / "Library/Android/sdk/platform-tools/fastboot"),
-    str(Path.home() / "Android/Sdk/platform-tools/fastboot"),
-    "/opt/homebrew/bin/fastboot",
-    "/usr/local/bin/fastboot",
-    str(Path.home() / ".local/bin/fastboot"),
-    "/usr/bin/fastboot",
-]
 
-ADB_CANDIDATES = [
-    str(Path.home() / "Library/Android/sdk/platform-tools/adb"),
-    str(Path.home() / "Android/Sdk/platform-tools/adb"),
-    "/opt/homebrew/bin/adb",
-    "/usr/local/bin/adb",
-    str(Path.home() / ".local/bin/adb"),
-    "/usr/bin/adb",
-]
+def _env_dir(name: str, fallback: Path) -> Path:
+    value = os.environ.get(name)
+    return Path(value) if value else fallback
 
-LZ4_CANDIDATES = [
-    "/usr/local/bin/lz4",
-    "/opt/homebrew/bin/lz4",
-    str(Path.home() / "bin/lz4"),
-]
+
+if IS_WINDOWS:
+    _LOCALAPPDATA = _env_dir("LOCALAPPDATA", Path.home() / "AppData" / "Local")
+    _PROGRAMFILES = _env_dir("ProgramFiles", Path(r"C:\Program Files"))
+    _PROGRAMFILES_X86 = _env_dir("ProgramFiles(x86)", Path(r"C:\Program Files (x86)"))
+
+    HEIMDALL_CANDIDATES = [
+        str(BASE_DIR / "tools" / "heimdall" / "heimdall.exe"),
+        str(BASE_DIR / "heimdall.exe"),
+        str(Path.home() / "Downloads" / "Heimdall Suite" / "heimdall.exe"),
+        str(Path.home() / "Downloads" / "heimdall" / "heimdall.exe"),
+        str(_PROGRAMFILES / "Heimdall" / "heimdall.exe"),
+        str(_PROGRAMFILES_X86 / "Heimdall" / "heimdall.exe"),
+        r"C:\Heimdall\heimdall.exe",
+    ]
+
+    FASTBOOT_CANDIDATES = [
+        str(BASE_DIR / "tools" / "platform-tools" / "fastboot.exe"),
+        str(_LOCALAPPDATA / "Android" / "Sdk" / "platform-tools" / "fastboot.exe"),
+        str(Path.home() / "platform-tools" / "fastboot.exe"),
+        r"C:\platform-tools\fastboot.exe",
+        r"C:\Android\platform-tools\fastboot.exe",
+    ]
+
+    ADB_CANDIDATES = [
+        str(BASE_DIR / "tools" / "platform-tools" / "adb.exe"),
+        str(_LOCALAPPDATA / "Android" / "Sdk" / "platform-tools" / "adb.exe"),
+        str(Path.home() / "platform-tools" / "adb.exe"),
+        r"C:\platform-tools\adb.exe",
+        r"C:\Android\platform-tools\adb.exe",
+    ]
+
+    LZ4_CANDIDATES = [
+        str(BASE_DIR / "tools" / "lz4" / "lz4.exe"),
+        str(BASE_DIR / "lz4.exe"),
+        r"C:\Program Files\lz4\lz4.exe",
+    ]
+else:
+    HEIMDALL_CANDIDATES = [
+        "/Applications/OdinMac.app/Contents/Resources/heimdall",
+        str(Path.home() / "Applications/OdinMac.app/Contents/Resources/heimdall"),
+        "/opt/homebrew/bin/heimdall",
+        "/usr/local/bin/heimdall",
+        str(Path.home() / ".local/bin/heimdall"),
+        "/usr/bin/heimdall",
+        str(BASE_DIR / "tools" / "heimdall" / "heimdall"),
+    ]
+
+    FASTBOOT_CANDIDATES = [
+        str(Path.home() / "Library/Android/sdk/platform-tools/fastboot"),
+        str(Path.home() / "Android/Sdk/platform-tools/fastboot"),
+        "/opt/homebrew/bin/fastboot",
+        "/usr/local/bin/fastboot",
+        str(Path.home() / ".local/bin/fastboot"),
+        "/usr/bin/fastboot",
+    ]
+
+    ADB_CANDIDATES = [
+        str(Path.home() / "Library/Android/sdk/platform-tools/adb"),
+        str(Path.home() / "Android/Sdk/platform-tools/adb"),
+        "/opt/homebrew/bin/adb",
+        "/usr/local/bin/adb",
+        str(Path.home() / ".local/bin/adb"),
+        "/usr/bin/adb",
+    ]
+
+    LZ4_CANDIDATES = [
+        "/usr/local/bin/lz4",
+        "/opt/homebrew/bin/lz4",
+        str(Path.home() / "bin/lz4"),
+        str(BASE_DIR / "tools" / "lz4"),
+    ]
 
 IMAGE_SUFFIXES = (".img", ".bin", ".mbn", ".elf", ".rfs", ".dat", ".tar", ".lz4")
 
@@ -111,19 +159,27 @@ def find_tool(explicit: str | None, candidates: list[str], name: str,
             sys.exit(f"{name} not found at {path}")
         return str(path)
     for candidate in candidates:
-        if os.access(candidate, os.X_OK):
+        if os.path.isfile(candidate) and (IS_WINDOWS or os.access(candidate, os.X_OK)):
             return candidate
     found = shutil.which(name)
     if found:
         return found
     if not required:
         return None
-    hint = {
-        "heimdall": "Install OdinMac (it bundles Heimdall): "
-                    "https://github.com/h4rithd/OdinMac/releases\n",
-        "fastboot": "Install Android platform-tools: `brew install android-platform-tools`\n",
-        "adb": "Install Android platform-tools: `brew install android-platform-tools`\n",
-    }.get(name, "Install lz4, e.g. `brew install lz4`.\n")
+    if IS_WINDOWS:
+        hint = {
+            "heimdall": "Download Heimdall Suite for Windows and put heimdall.exe in "
+                        "tools\\heimdall or on PATH: https://glassechidna.com.au/heimdall/\n",
+            "fastboot": "Install Android platform-tools: winget install Google.PlatformTools\n",
+            "adb": "Install Android platform-tools: winget install Google.PlatformTools\n",
+        }.get(name, "Install lz4 for Windows and put lz4.exe in tools\\lz4 or on PATH.\n")
+    else:
+        hint = {
+            "heimdall": "Install OdinMac (it bundles Heimdall): "
+                        "https://github.com/h4rithd/OdinMac/releases\n",
+            "fastboot": "Install Android platform-tools: `brew install android-platform-tools`\n",
+            "adb": "Install Android platform-tools: `brew install android-platform-tools`\n",
+        }.get(name, "Install lz4, e.g. `brew install lz4`.\n")
     sys.exit(f"{name} was not found.\nLooked in: {', '.join(candidates)}\n{hint}")
 
 
@@ -445,7 +501,130 @@ def human(n: int) -> str:
     return f"{n:.0f} B"
 
 
-def extract_images(images: list[PlannedImage], work: Path, lz4: str, force_space: bool) -> None:
+# --------------------------------------------------------------------------
+# LZ4 frame decompression (built in, so no external lz4 binary is needed)
+# --------------------------------------------------------------------------
+
+LZ4_FRAME_MAGIC = 0x184D2204
+LZ4_SKIPPABLE_MASK = 0xFFFFFFF0
+LZ4_SKIPPABLE_MAGIC = 0x184D2A50
+LZ4_WINDOW = 65536
+
+
+def _lz4_block(src: bytes, history: bytes) -> bytes:
+    """Decode one LZ4 block, letting matches reach into the previous window."""
+    out = bytearray(history)
+    i = 0
+    end = len(src)
+    while i < end:
+        token = src[i]
+        i += 1
+
+        literals = token >> 4
+        if literals == 15:
+            while True:
+                extra = src[i]
+                i += 1
+                literals += extra
+                if extra != 255:
+                    break
+        if i + literals > end:
+            raise ValueError("LZ4 block ends inside its literals")
+        out += src[i:i + literals]
+        i += literals
+        if i >= end:
+            break
+
+        if i + 2 > end:
+            raise ValueError("LZ4 block ends before its match offset")
+        offset = src[i] | (src[i + 1] << 8)
+        i += 2
+        if offset == 0 or offset > len(out):
+            raise ValueError("LZ4 match offset is out of range")
+
+        length = (token & 0x0F) + 4
+        if (token & 0x0F) == 15:
+            while True:
+                extra = src[i]
+                i += 1
+                length += extra
+                if extra != 255:
+                    break
+
+        start = len(out) - offset
+        if offset >= length:
+            out += out[start:start + length]
+        else:
+            pattern = bytes(out[start:])
+            whole, rest = divmod(length, offset)
+            out += pattern * whole + pattern[:rest]
+    return bytes(out)
+
+
+def lz4_decompress_file(src: Path, dst: Path) -> None:
+    """Decompress an LZ4 frame file without any external program."""
+    with open(src, "rb") as reader, open(dst, "wb") as writer:
+        history = b""
+        while True:
+            magic_bytes = reader.read(4)
+            if not magic_bytes:
+                break
+            if len(magic_bytes) < 4:
+                raise ValueError("truncated LZ4 frame")
+            magic = int.from_bytes(magic_bytes, "little")
+            if magic & LZ4_SKIPPABLE_MASK == LZ4_SKIPPABLE_MAGIC:
+                size_bytes = reader.read(4)
+                if len(size_bytes) < 4:
+                    raise ValueError("truncated skippable LZ4 frame")
+                skip = int.from_bytes(size_bytes, "little")
+                reader.seek(skip, 1)
+                continue
+            if magic != LZ4_FRAME_MAGIC:
+                raise ValueError(f"not an LZ4 frame (magic 0x{magic:08x})")
+
+            descriptor = reader.read(2)
+            if len(descriptor) < 2:
+                raise ValueError("truncated LZ4 frame header")
+            flg, _bd = descriptor[0], descriptor[1]
+            if (flg >> 6) != 1:
+                raise ValueError("unsupported LZ4 frame version")
+            has_block_checksum = bool(flg & 0x10)
+            has_content_size = bool(flg & 0x08)
+            has_content_checksum = bool(flg & 0x04)
+            has_dict_id = bool(flg & 0x01)
+
+            if has_content_size:
+                reader.read(8)
+            if has_dict_id:
+                reader.read(4)
+            reader.read(1)  # header checksum
+
+            while True:
+                size_bytes = reader.read(4)
+                if len(size_bytes) < 4:
+                    raise ValueError("truncated LZ4 block header")
+                size = int.from_bytes(size_bytes, "little")
+                if size == 0:
+                    break
+                uncompressed = bool(size & 0x80000000)
+                size &= 0x7FFFFFFF
+                block = reader.read(size)
+                if len(block) != size:
+                    raise ValueError("truncated LZ4 block")
+                if has_block_checksum:
+                    reader.read(4)
+                if uncompressed:
+                    writer.write(block)
+                    history = (history + block)[-LZ4_WINDOW:]
+                else:
+                    decoded = _lz4_block(block, history)
+                    writer.write(decoded[len(history):])
+                    history = decoded[-LZ4_WINDOW:]
+            if has_content_checksum:
+                reader.read(4)
+
+
+def extract_images(images: list[PlannedImage], work: Path, lz4: str | None, force_space: bool) -> None:
     def expanded(image: PlannedImage) -> float:
         name = (image.member or image.source.name).lower()
         return image.compressed_bytes * (2.6 if name.endswith(".lz4") else 1.05)
@@ -492,14 +671,20 @@ def extract_images(images: list[PlannedImage], work: Path, lz4: str, force_space
         if raw.name.lower().endswith(".lz4"):
             final = raw.with_suffix("")
             print(f"           decompressing {raw.name} -> {final.name}")
-            with open(final, "wb") as handle:
-                result = subprocess.run(
-                    [lz4, "-dc", str(raw)],
-                    stdout=handle,
-                    stderr=subprocess.PIPE,
-                )
-            if result.returncode != 0:
-                sys.exit(f"lz4 failed: {result.stderr.decode(errors='replace').strip()}")
+            if lz4:
+                with open(final, "wb") as handle:
+                    result = subprocess.run(
+                        [lz4, "-dc", str(raw)],
+                        stdout=handle,
+                        stderr=subprocess.PIPE,
+                    )
+                if result.returncode != 0:
+                    sys.exit(f"lz4 failed: {result.stderr.decode(errors='replace').strip()}")
+            else:
+                try:
+                    lz4_decompress_file(raw, final)
+                except ValueError as exc:
+                    sys.exit(f"Could not decompress {raw.name}: {exc}")
             raw.unlink()
             image.output = final
         else:
@@ -511,6 +696,8 @@ def extract_images(images: list[PlannedImage], work: Path, lz4: str, force_space
 # --------------------------------------------------------------------------
 
 def run(cmd: list[str], **kwargs) -> subprocess.CompletedProcess:
+    if IS_WINDOWS and "creationflags" not in kwargs:
+        kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
     return subprocess.run(cmd, **kwargs)
 
 
@@ -536,6 +723,25 @@ def usb_modes() -> list[tuple[int, int, str]]:
             name = re.search(r'"USB Product Name"\s*=\s*"([^"]*)"', block)
             entries.append((int(vid.group(1)), int(pid.group(1)),
                             name.group(1) if name else ""))
+    elif sys.platform == "win32":
+        script = (
+            "$ErrorActionPreference='SilentlyContinue';"
+            "[Console]::OutputEncoding=[Text.Encoding]::UTF8;"
+            "Get-CimInstance Win32_PnPEntity | "
+            "Where-Object { $_.DeviceID -match 'VID_[0-9A-Fa-f]{4}&PID_[0-9A-Fa-f]{4}' } | "
+            "ForEach-Object { $_.DeviceID + '|' + $_.Name }"
+        )
+        try:
+            out = run(["powershell", "-NoProfile", "-NonInteractive",
+                       "-ExecutionPolicy", "Bypass", "-Command", script],
+                      capture_output=True, text=True, errors="replace").stdout
+        except OSError:
+            return entries
+        for line in out.splitlines():
+            match = re.search(r"VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})\|(.*)", line)
+            if match:
+                entries.append((int(match.group(1), 16), int(match.group(2), 16),
+                                match.group(3).strip()))
     elif sys.platform.startswith("linux"):
         try:
             out = run(["lsusb"], capture_output=True, text=True).stdout
@@ -636,7 +842,7 @@ def cmd_detect(args, heimdall: str | None, lz4: str | None = None) -> int:
     if not found:
         print("\nNo phone detected. Connect a USB data cable (not charge-only).")
         print("If the screen is cyan and says '[Reboot Device - D2]', USB is disabled:")
-        print("  that is Samsung's D2 lock, not Download mode. See ANDROID_FLASH.md (D2 section).")
+        print("  that is Samsung's D2 lock, not Download mode. See README.md (The cyan D2 screen).")
     return 0 if found else 1
 
 
@@ -927,8 +1133,6 @@ def cmd_flash_image(args, heimdall: str | None, lz4: str | None) -> int:
             print("Cancelled.")
             return 1
 
-        if not lz4:
-            sys.exit("lz4 is required to decompress .lz4 images.")
         extract_images(images, work, lz4, args.force_space)
 
         if backend == "heimdall":
@@ -960,6 +1164,15 @@ def cmd_flash_image(args, heimdall: str | None, lz4: str | None) -> int:
 # --------------------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is None:
+            setattr(sys, stream_name, open(os.devnull, "w", encoding="utf-8"))
+        else:
+            try:
+                stream.reconfigure(encoding="utf-8", errors="replace")
+            except (AttributeError, ValueError):
+                pass
     parser = argparse.ArgumentParser(
         description="Flash Android phones via Samsung Download mode or fastboot.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1023,8 +1236,6 @@ def main(argv: list[str] | None = None) -> int:
     args.fastboot_path = find_tool(args.fastboot, FASTBOOT_CANDIDATES, "fastboot",
                                    required=False)
     lz4 = find_tool(args.lz4, LZ4_CANDIDATES, "lz4", required=False)
-    if args.command == "flash" and not lz4:
-        sys.exit("lz4 is required for flashing .lz4 firmware images.")
     return args.func(args, heimdall, lz4)
 
 

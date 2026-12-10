@@ -8,9 +8,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DIST="$ROOT/dist"
-VERSION="0.1.1"
+VERSION="0.1.2"
 
-rm -rf "$DIST"
+rm -rf "$DIST/Android Flash.app" "$DIST/D2 Rescue.app"
 mkdir -p "$DIST"
 
 make_app() {

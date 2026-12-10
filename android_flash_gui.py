@@ -16,6 +16,7 @@ streams its output. Writes always go through a confirmation dialog.
 
 from __future__ import annotations
 
+import os
 import queue
 import re
 import shlex
@@ -28,7 +29,16 @@ from tkinter import filedialog, messagebox, ttk
 
 BASE = Path(__file__).resolve().parent
 SCRIPT = BASE / "android_flash.py"
-PYTHON = sys.executable or "python3"
+PYTHON = sys.executable or "python"
+FROZEN = bool(getattr(sys, "frozen", False))
+IS_WINDOWS = os.name == "nt"
+
+
+def cli_prefix() -> list[str]:
+    """How to start the CLI: the script itself, or this exe in --cli mode."""
+    if FROZEN:
+        return [sys.executable, "--cli"]
+    return [PYTHON, str(SCRIPT)]
 
 
 # --------------------------------------------------------------------------
@@ -38,7 +48,7 @@ PYTHON = sys.executable or "python3"
 def firmware_command(action: str, folder: str, wipe: bool = False,
                      check_device: bool = False, only: str = "",
                      wait: int = 0) -> list[str]:
-    cmd = [PYTHON, str(SCRIPT), action, str(Path(folder).expanduser())]
+    cmd = [*cli_prefix(), action, str(Path(folder).expanduser())]
     if wipe:
         cmd.append("--wipe")
     if only.strip():
@@ -55,7 +65,7 @@ def firmware_command(action: str, folder: str, wipe: bool = False,
 
 def image_command(action: str, pairs: list[str], backend: str = "auto",
                   wait: int = 0) -> list[str]:
-    cmd = [PYTHON, str(SCRIPT), "flash-image", *pairs]
+    cmd = [*cli_prefix(), "flash-image", *pairs]
     if backend and backend != "auto":
         cmd += ["--backend", backend]
     if action == "flash":
@@ -384,7 +394,8 @@ class FlashWindow:
         try:
             self.proc = subprocess.Popen(
                 cmd, cwd=str(BASE), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                text=True, bufsize=1,
+                text=True, bufsize=1, encoding="utf-8", errors="replace",
+                creationflags=subprocess.CREATE_NO_WINDOW if IS_WINDOWS else 0,
             )
             assert self.proc.stdout is not None
             for line in self.proc.stdout:
@@ -455,7 +466,12 @@ class FlashWindow:
 
 
 def main() -> int:
-    if not SCRIPT.exists():
+    if "--cli" in sys.argv[1:]:
+        argv = [arg for arg in sys.argv[1:] if arg != "--cli"]
+        from android_flash import main as cli_main
+        return cli_main(argv)
+
+    if not FROZEN and not SCRIPT.exists():
         raise SystemExit(f"android_flash.py not found next to this GUI ({SCRIPT})")
     root = tk.Tk()
     FlashWindow(root)

@@ -21,7 +21,8 @@ from pathlib import Path
 from tkinter import ttk
 
 BASE = Path(__file__).resolve().parent
-PYTHON = sys.executable or "python3"
+PYTHON = sys.executable or "python"
+FROZEN = bool(getattr(sys, "frozen", False))
 
 sys.path.insert(0, str(BASE))
 
@@ -177,12 +178,19 @@ class D2RescueWindow:
         self.log.config(state="disabled")
 
     def open_flash_gui(self):
+        sibling = BASE / ("AndroidFlash.exe" if sys.platform == "win32" else "AndroidFlash")
         gui = BASE / "android_flash_gui.py"
-        if not gui.exists():
+        if FROZEN and sibling.exists():
+            cmd = [str(sibling)]
+            cwd = str(BASE)
+        elif gui.exists():
+            cmd = [PYTHON, str(gui)]
+            cwd = str(BASE)
+        else:
             self._log(f"Not found: {gui}")
             return
         try:
-            subprocess.Popen([PYTHON, str(gui)], cwd=str(BASE))
+            subprocess.Popen(cmd, cwd=cwd)
             self._log("Opened the Android Flash window.")
         except Exception as exc:  # noqa: BLE001
             self._log(f"Could not open it: {exc}")
