@@ -41,10 +41,15 @@ jobs:
       - name: Check the CLI inside the exe
         run: .\dist\AndroidFlash.exe --cli --help
 
-      - name: Zip the exes
-        run: >
-          Compress-Archive -Path dist\AndroidFlash.exe,dist\D2Rescue.exe
-          -DestinationPath dist\Android-Flash-Windows.zip -Force
+      - name: Bundle the exes
+        run: |
+          New-Item -ItemType Directory -Force package | Out-Null
+          Copy-Item dist\AndroidFlash.exe,dist\D2Rescue.exe package\
+          Copy-Item packaging\windows\setup-tools.bat,packaging\windows\setup-tools.ps1 package\
+          Copy-Item README.md,LICENSE package\
+          New-Item -ItemType Directory -Force package\tools | Out-Null
+          Set-Content -Path package\tools\README.txt -Value "setup-tools.bat fills this folder with platform-tools and heimdall."
+          Compress-Archive -Path package\* -DestinationPath dist\Android-Flash-Windows.zip -Force
 
       - uses: actions/upload-artifact@v4
         with:

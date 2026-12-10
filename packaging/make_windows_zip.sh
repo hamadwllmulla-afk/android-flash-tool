@@ -19,7 +19,8 @@ for file in android_flash.py android_flash_gui.py d2_rescue.py d2_rescue_gui.py 
             README.md LICENSE; do
     cp "$ROOT/$file" "$STAGE/"
 done
-for file in setup.bat setup.ps1 "Android Flash.bat" "D2 Rescue.bat" build_exe.bat; do
+for file in setup.bat setup.ps1 setup-tools.bat setup-tools.ps1 \
+            "Android Flash.bat" "D2 Rescue.bat" build_exe.bat; do
     cp "$ROOT/packaging/windows/$file" "$STAGE/"
 done
 
@@ -41,7 +42,7 @@ setup.bat fills this folder with:
   heimdall\        Heimdall for Samsung Download mode
 TXT
 
-rm -f "$DIST/Android-Flash-Windows.zip"
-( cd "$STAGE" && zip -qry "$DIST/Android-Flash-Windows.zip" . )
-echo "Built $DIST/Android-Flash-Windows.zip (version $VERSION)"
-unzip -l "$DIST/Android-Flash-Windows.zip" | tail -15
+rm -f "$DIST/Android-Flash-Windows-Source.zip"
+( cd "$STAGE" && zip -qry "$DIST/Android-Flash-Windows-Source.zip" . )
+echo "Built $DIST/Android-Flash-Windows-Source.zip (version $VERSION)"
+unzip -l "$DIST/Android-Flash-Windows-Source.zip" | tail -18

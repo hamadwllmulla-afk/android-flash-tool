@@ -20,7 +20,8 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import ttk
 
-BASE = Path(__file__).resolve().parent
+BASE = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent)
 PYTHON = sys.executable or "python"
 FROZEN = bool(getattr(sys, "frozen", False))
 

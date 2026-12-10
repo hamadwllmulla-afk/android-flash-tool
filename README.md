@@ -39,48 +39,43 @@ Galaxy phones stuck on the cyan `[Reboot Device - D2]` screen.
 
 ## Requirements
 
-- **Windows 10 or 11.** Everything else is installed by `setup.bat`.
-- **Python 3.9+** from [python.org](https://www.python.org/downloads/windows/) —
-  tick **Add python.exe to PATH** during the install. The python.org installer
-  includes tkinter, which the windows need.
+- **Windows 10 or 11.**
 - A USB **data** cable.
+- **Nothing else for the exe bundle** — `setup-tools.bat` downloads Android
+  platform-tools (`fastboot`, `adb`) and Heimdall into `tools\`.
+- For running from source: **Python 3.9+** from
+  [python.org](https://www.python.org/downloads/windows/) with
+  **Add python.exe to PATH** ticked. The python.org installer includes
+  tkinter, which the windows need.
 
-`setup.bat` downloads:
-
-- **Android platform-tools** (`fastboot`, `adb`) into `tools\platform-tools`.
-- **Heimdall** into `tools\heimdall`, for Samsung Download mode. Heimdall for
-  Windows also needs the
-  [Microsoft Visual C++ 2012 redistributable](https://www.microsoft.com/en-us/download/details.aspx?id=30679).
-
-macOS and Linux work from source with the same commands; see
-[Run from source](#run-from-source).
+Heimdall for Windows also needs the
+[Microsoft Visual C++ 2012 redistributable](https://www.microsoft.com/en-us/download/details.aspx?id=30679).
+It is only used for Samsung Download mode.
 
 ## Quick start on Windows
 
 1. Download **`Android-Flash-Windows.zip`** from the
    [latest release](https://github.com/hamadwllmulla-afk/android-flash-tool/releases/latest).
 2. Extract it anywhere, for example `C:\Android-Flash`.
-3. Double-click **`setup.bat`** once. It checks Python and installs
-   platform-tools and Heimdall.
-4. Double-click **`Android Flash.bat`** (the flashing window) or
-   **`D2 Rescue.bat`** (the USB watcher).
+3. Double-click **`setup-tools.bat`** once to fetch platform-tools and Heimdall.
+4. Double-click **`AndroidFlash.exe`** (flashing window) or
+   **`D2Rescue.exe`** (USB watcher).
 
-No console window stays open; the windows log every command they run.
-
-If you downloaded the **exe** build from a release, skip steps 1–3 and just run
-`AndroidFlash.exe` or `D2Rescue.exe`. To build your own exe on Windows, run
-`build_exe.bat`.
+No Python install is needed for these two exes.
 
 ### Run from source
 
-On Windows (after `setup.bat`), macOS, or Linux:
+Download **`Android-Flash-Windows-Source.zip`** (or clone the repo), extract,
+then:
+
+1. Double-click **`setup.bat`** once. It checks Python and installs the tools.
+2. Double-click **`Android Flash.bat`** or **`D2 Rescue.bat`**.
+
+Or from a terminal on Windows, macOS, or Linux:
 
 ```bash
-# Desktop windows
 python android_flash_gui.py
 python d2_rescue_gui.py
-
-# CLI
 python android_flash.py detect
 ```
 
@@ -98,7 +93,8 @@ The built-in LZ4 decoder means `lz4` is optional everywhere.
 
 ### Android Flash
 
-Start it with **`Android Flash.bat`** (or `python android_flash_gui.py`).
+Start it with **`AndroidFlash.exe`** (or **`Android Flash.bat`** from source, or
+`python android_flash_gui.py`).
 
 - **Samsung firmware** tab: pick the firmware folder, preview the plan, then
   flash. Options for factory reset, phone-PIT check, `--only`, and waiting for
@@ -112,7 +108,8 @@ Every write asks for confirmation.
 
 ### D2 Rescue
 
-Start it with **`D2 Rescue.bat`** (or `python d2_rescue_gui.py`).
+Start it with **`D2Rescue.exe`** (or **`D2 Rescue.bat`** from source, or
+`python d2_rescue_gui.py`).
 
 For a Samsung phone showing the cyan `[Reboot Device - D2]` screen. It watches
 USB while you try the button sequences and says the moment a usable port
@@ -245,10 +242,10 @@ Back up anything important before flashing. `CSC` instead of `HOME_CSC`, or
 
 ## Building the release files
 
-Windows (from macOS or Linux):
+Windows source bundle (from macOS or Linux):
 
 ```bash
-bash packaging/make_windows_zip.sh   # dist/Android-Flash-Windows.zip
+bash packaging/make_windows_zip.sh   # dist/Android-Flash-Windows-Source.zip
 ```
 
 Windows exe builds run on a tag through

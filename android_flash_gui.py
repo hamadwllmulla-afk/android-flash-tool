@@ -27,7 +27,8 @@ import tkinter as tk
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
-BASE = Path(__file__).resolve().parent
+BASE = (Path(sys.executable).resolve().parent if getattr(sys, "frozen", False)
+        else Path(__file__).resolve().parent)
 SCRIPT = BASE / "android_flash.py"
 PYTHON = sys.executable or "python"
 FROZEN = bool(getattr(sys, "frozen", False))
