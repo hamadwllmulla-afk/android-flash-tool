@@ -54,6 +54,21 @@ python3 android_flash_gui.py
 python3 android_flash.py detect
 ```
 
+### macOS app bundles
+
+The [v0.1.0 release](https://github.com/hamadwllmulla-afk/android-flash-tool/releases/tag/v0.1.0)
+includes `Android-Flash-macOS.zip` with two double-clickable apps:
+
+- **Android Flash** — the flashing window
+- **D2 Rescue** — the USB watcher
+
+They are unsigned, so the first launch needs **right-click → Open** (or
+System Settings → Privacy & Security → Open Anyway). Rebuild them with:
+
+```bash
+bash packaging/make_apps.sh
+```
+
 ## The two windows
 
 ### Android Flash
